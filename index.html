@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Travel Expenses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Pink Blossom Ride palette */
+    --rose-pink:#DFC5D2;
+    --rose-gold:#E3BBB9;
+    --light-grey:#CDD9E5;
+    --adore:#B47471;
+    --cream:#F5DFC5;
+    --white:#FEFEFF;
+
+    --bg:#FAF4F2;
+    --surface:#FFFFFF;
+    --text:#43302F;
+    --muted:#AE8E8B;
+    --faint:#CDB8B5;
+    --border:#F1E4E1;
+    --accent:#B47471;
+    --accent-deep:#9C5F5C;
+    --accent-soft:#F8ECEA;
+    --danger:#C7564E;
+    --shadow:0 1px 2px rgba(180,116,113,.05), 0 8px 24px rgba(180,116,113,.09);
+    --radius-lg:22px;
+    --radius-md:16px;
+    --serif:"Playfair Display", Georgia, "Times New Roman", serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;
+    display:flex;justify-content:center;letter-spacing:-0.01em;
+  }
+  .app{width:100%;max-width:430px;min-height:100vh;background:var(--bg);position:relative;
+    padding:0 20px calc(120px + env(safe-area-inset-bottom));}
+  .hidden{display:none !important;}
+
+  /* ---- Motion ---- */
+  .anim-in-right{animation:slideInRight .36s cubic-bezier(.32,.72,0,1);}
+  .anim-in-left{animation:slideInLeft .36s cubic-bezier(.32,.72,0,1);}
+  @keyframes slideInRight{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+  @keyframes slideInLeft{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+  .rise{animation:riseIn .44s cubic-bezier(.22,.61,.36,1) both;}
+  @keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  /* tap / hover feedback */
+  .trip-card,.item,.cat,.chip,.icon-btn,.btn-primary,.fab,.save,.delete-link{transition:transform .14s ease, box-shadow .22s ease, background .15s ease;}
+  .trip-card:active,.item:active{transform:scale(.985);}
+  .btn-primary:active,.save:active{transform:scale(.97);}
+  .fab:active{transform:translateX(-50%) scale(.96);}
+  .icon-btn:active,.cat:active,.chip:active{transform:scale(.92);}
+  @media (prefers-reduced-motion: reduce){
+    .anim-in-right,.anim-in-left,.rise{animation:none !important;}
+    *{transition-duration:.01ms !important;}
+  }
+
+  /* Header */
+  header{position:sticky;top:0;z-index:20;background:rgba(250,244,242,.85);
+    backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;padding:18px 0 14px;}
+  .icon-btn{width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer;box-shadow:var(--shadow);flex:0 0 auto;}
+  .icon-btn svg{width:19px;height:19px;}
+  .head-center{flex:1;text-align:center;min-width:0;}
+  .header-title{font-family:var(--serif);font-size:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .header-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .page-title{font-family:var(--serif);font-size:30px;font-weight:700;}
+  .page-sub{font-size:13px;color:var(--muted);margin-top:3px;}
+
+  /* Palette ribbon */
+  .ribbon{display:flex;gap:6px;margin:2px 2px 16px;}
+  .ribbon i{height:6px;flex:1;border-radius:99px;}
+
+  /* Empty state */
+  .empty{text-align:center;padding:60px 24px;}
+  .empty .bloom{width:96px;height:96px;border-radius:50%;margin:0 auto 22px;
+    display:flex;align-items:center;justify-content:center;font-size:42px;
+    background:radial-gradient(circle at 30% 30%, var(--rose-pink), var(--rose-gold));
+    box-shadow:0 14px 30px rgba(180,116,113,.22);}
+  .empty h3{font-family:var(--serif);font-size:22px;font-weight:600;margin-bottom:7px;}
+  .empty p{font-size:14px;color:var(--muted);line-height:1.5;max-width:260px;margin:0 auto 22px;}
+  .empty.small{padding:38px 20px;}
+  .empty.small .bloom{width:66px;height:66px;font-size:28px;margin-bottom:14px;}
+  .empty.small h3{font-size:18px;}
+
+  .btn-primary{display:inline-flex;align-items:center;gap:8px;background:var(--accent-deep);color:#fff;border:none;cursor:pointer;
+    font-size:15px;font-weight:600;padding:14px 24px;border-radius:999px;box-shadow:0 10px 26px rgba(156,95,92,.30);font-family:inherit;}
+  .btn-primary svg{width:18px;height:18px;}
+
+  /* Trip cards */
+  .trip-list{display:flex;flex-direction:column;gap:13px;}
+  .trip-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+    box-shadow:var(--shadow);padding:18px 18px 16px 22px;cursor:pointer;overflow:hidden;}
+  .trip-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--rose-gold);}
+  .trip-card .name{font-family:var(--serif);font-size:19px;font-weight:600;}
+  .trip-card .dates{font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .trip-card .nums{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;}
+  .trip-card .spent{font-size:20px;font-weight:700;letter-spacing:-0.02em;}
+  .trip-card .of{font-size:12.5px;color:var(--muted);font-weight:500;}
+  .trip-card .pct{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:5px 10px;border-radius:99px;}
+  .trip-card .pbar{height:7px;border-radius:99px;background:#F4E7E4;margin-top:12px;overflow:hidden;}
+  .trip-card .pbar > span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--rose-gold),var(--adore));}
+
+  /* Hero / budget */
+  .hero{background:var(--surface);border-radius:var(--radius-lg);padding:24px 22px 22px;box-shadow:var(--shadow);
+    border:1px solid var(--border);background-image:radial-gradient(120% 80% at 100% 0%, #FCEFEC 0%, rgba(255,255,255,0) 55%);}
+  .hero .eyebrow{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+  .hero .remaining{font-family:var(--serif);font-size:42px;font-weight:700;letter-spacing:-0.01em;margin-top:8px;line-height:1;}
+  .hero .remaining small{font-size:20px;font-weight:600;color:var(--faint);margin-left:2px;}
+  .hero .remaining.over{color:var(--danger);}
+  .hero .of{font-size:13.5px;color:var(--muted);margin-top:9px;}
+  .progress{height:9px;border-radius:999px;background:#F4E7E4;margin:20px 0 16px;overflow:hidden;}
+  .progress > span{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--rose-gold),var(--adore));transition:width .35s;}
+  .progress > span.over{background:linear-gradient(90deg,#D98A82,var(--danger));}
+  .stats{display:flex;justify-content:space-between;text-align:center;}
+  .stats .cell{flex:1;}
+  .stats .cell + .cell{border-left:1px solid var(--border);}
+  .stats .k{font-size:12px;color:var(--muted);font-weight:500;}
+  .stats .v{font-size:16px;font-weight:700;margin-top:4px;letter-spacing:-0.02em;}
+  .stats .v.accent{color:var(--accent);}
+  .stats .v.over{color:var(--danger);}
+
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 4px 12px;}
+  .section-head h2{font-family:var(--serif);font-size:21px;font-weight:600;}
+  .section-head .count{font-size:13px;color:var(--muted);}
+  .day-label{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin:18px 4px 9px;}
+
+  .list{display:flex;flex-direction:column;gap:9px;}
+  .item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow);
+    padding:13px 14px;display:flex;align-items:center;gap:13px;cursor:pointer;}
+  .emoji{width:42px;height:42px;border-radius:13px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:20px;}
+  .item .meta{flex:1;min-width:0;}
+  .item .t{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .item .s{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px;}
+  .receipt-dot{display:inline-flex;align-items:center;gap:3px;color:var(--accent);font-weight:600;}
+  .receipt-dot svg{width:12px;height:12px;}
+  .item .amt{font-size:15px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap;}
+  .thumb{width:38px;height:38px;border-radius:9px;flex:0 0 auto;object-fit:cover;border:1px solid var(--border);background:#F0E2DF;}
+
+  .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:30;
+    display:flex;align-items:center;gap:8px;background:var(--accent-deep);color:#fff;border:none;cursor:pointer;
+    font-size:15px;font-weight:600;padding:14px 22px;border-radius:999px;box-shadow:0 10px 26px rgba(156,95,92,.34);}
+  .fab svg{width:18px;height:18px;}
+
+  /* Sheet */
+  .scrim{position:fixed;inset:0;background:rgba(67,48,47,.34);opacity:0;visibility:hidden;transition:.22s;z-index:40;}
+  .scrim.open{opacity:1;visibility:visible;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0 auto;max-width:430px;background:var(--surface);
+    border-radius:26px 26px 0 0;padding:10px 22px calc(26px + env(safe-area-inset-bottom));
+    transform:translateY(102%);transition:transform .28s cubic-bezier(.32,.72,0,1);box-shadow:0 -10px 40px rgba(67,48,47,.16);
+    max-height:92vh;overflow-y:auto;}
+  .sheet.open{transform:translateY(0);}
+  .grabber{width:38px;height:5px;border-radius:999px;background:#EFDFDC;margin:8px auto 16px;}
+  .sheet h3{font-family:var(--serif);font-size:22px;font-weight:600;margin-bottom:2px;}
+  .sheet .sub{font-size:13px;color:var(--muted);margin-bottom:18px;}
+
+  .amount-field{text-align:center;margin:6px 0 16px;}
+  .amount-field .cur{font-size:22px;color:var(--faint);font-weight:600;vertical-align:18px;}
+  .amount-field input{font-family:var(--serif);font-size:48px;font-weight:700;letter-spacing:-0.02em;border:none;outline:none;
+    width:auto;max-width:240px;text-align:center;color:var(--text);background:transparent;}
+  .amount-field input::placeholder{color:#E6D5D2;}
+
+  .label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:14px 2px 9px;}
+  .cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+  .cats::-webkit-scrollbar{display:none;}
+  .cat{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1.5px solid var(--border);
+    background:var(--surface);font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;transition:.12s;}
+  .cat.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep);}
+
+  .field{margin-top:6px;}
+  .row2{display:flex;gap:10px;}
+  .input{width:100%;border:1px solid var(--border);border-radius:13px;padding:13px 14px;font-size:14px;
+    background:#FCF8F7;color:var(--text);font-family:inherit;}
+  .input:focus{outline:none;border-color:var(--accent);background:#fff;}
+  select.input{appearance:none;-webkit-appearance:none;}
+
+  .upload{margin-top:16px;border:1.6px dashed #E3C7C3;border-radius:16px;padding:18px;display:flex;flex-direction:column;
+    align-items:center;gap:8px;color:var(--muted);cursor:pointer;background:#FCF6F5;text-align:center;position:relative;}
+  .upload svg{width:26px;height:26px;color:var(--accent);}
+  .upload b{font-size:14px;color:var(--text);font-weight:600;}
+  .upload span{font-size:12px;}
+  .upload input{display:none;}
+  .upload-preview{margin-top:14px;display:none;position:relative;}
+  .upload-preview img{width:100%;border-radius:14px;border:1px solid var(--border);display:block;max-height:220px;object-fit:cover;}
+  .upload-preview .rm{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(67,48,47,.6);
+    color:#fff;border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
+
+  .save{margin-top:20px;width:100%;border:none;cursor:pointer;background:var(--accent-deep);color:#fff;font-size:15.5px;
+    font-weight:700;padding:16px;border-radius:15px;font-family:inherit;box-shadow:0 10px 24px rgba(156,95,92,.30);}
+  .delete-link{display:block;width:100%;text-align:center;margin-top:14px;background:none;border:none;color:var(--danger);
+    font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:6px;}
+</style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ============ SCREEN: TRIPS LIST ============ -->
+    <div id="screen-trips">
+      <header>
+        <div style="width:40px"></div>
+        <div class="head-center"><div class="page-title">My Trips</div></div>
+        <div class="icon-btn" aria-label="About" onclick="alert('Travel Expense Tracker\\nYour data is saved on this device.')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>
+        </div>
+      </header>
+      <div class="ribbon">
+        <i style="background:var(--rose-pink)"></i><i style="background:var(--rose-gold)"></i>
+        <i style="background:var(--light-grey)"></i><i style="background:var(--adore)"></i><i style="background:var(--cream)"></i>
+      </div>
+      <div id="trips-empty" class="empty">
+        <div class="bloom">🌸</div>
+        <h3>No trips yet</h3>
+        <p>Create your first trip and start tracking your travel expenses against a budget.</p>
+        <button class="btn-primary" onclick="openTripSheet()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Create your first trip
+        </button>
+      </div>
+      <div id="trip-list" class="trip-list"></div>
+    </div>
+
+    <!-- ============ SCREEN: TRIP DETAIL ============ -->
+    <div id="screen-trip" class="hidden">
+      <header>
+        <div class="icon-btn" onclick="showTrips()" aria-label="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </div>
+        <div class="head-center">
+          <div class="header-title" id="d-name">Trip</div>
+          <div class="header-sub" id="d-dates">—</div>
+        </div>
+        <div class="icon-btn" onclick="editCurrentTrip()" aria-label="Edit trip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="eyebrow">Remaining budget</div>
+        <div class="remaining" id="d-remaining">$0</div>
+        <div class="of" id="d-of">of $0 budget</div>
+        <div class="progress"><span id="d-progress"></span></div>
+        <div class="stats">
+          <div class="cell"><div class="k">Budget</div><div class="v" id="d-budget">$0</div></div>
+          <div class="cell"><div class="k">Spent</div><div class="v" id="d-spent">$0</div></div>
+          <div class="cell"><div class="k">Left</div><div class="v accent" id="d-left">$0</div></div>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <h2>Expenses</h2>
+        <span class="count" id="d-count">0 items</span>
+      </div>
+
+      <div id="exp-empty" class="empty small">
+        <div class="bloom">🧾</div>
+        <h3>No expenses yet</h3>
+        <p>Tap “Add expense” to log your first one — the total updates automatically.</p>
+      </div>
+      <div id="exp-list"></div>
+    </div>
+
+  </div>
+
+  <!-- FAB (context-aware) -->
+  <button class="fab" id="fab" onclick="fabAction()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    <span id="fab-label">New trip</span>
+  </button>
+
+  <!-- ===== Trip sheet ===== -->
+  <div class="scrim" id="scrim-trip" onclick="closeTripSheet()"></div>
+  <div class="sheet" id="sheet-trip">
+    <div class="grabber"></div>
+    <h3 id="trip-sheet-title">New trip</h3>
+    <div class="sub">Set a name and your budget to begin.</div>
+    <div class="label">Trip name</div>
+    <input class="input" id="t-name" placeholder="e.g. Tokyo Work Trip" />
+    <div class="label">Budget</div>
+    <div class="row2">
+      <select class="input" id="t-currency" style="flex:0 0 96px">
+        <option>$</option><option>HK$</option><option>US$</option><option>¥</option><option>€</option><option>£</option><option>S$</option><option>฿</option>
+      </select>
+      <input class="input" id="t-budget" inputmode="decimal" placeholder="3000" />
+    </div>
+    <div class="label">Dates (optional)</div>
+    <div class="row2">
+      <input class="input" id="t-start" type="date" />
+      <input class="input" id="t-end" type="date" />
+    </div>
+    <button class="save" onclick="saveTrip()">Save trip</button>
+    <button class="delete-link hidden" id="t-delete" onclick="deleteTrip()">Delete this trip</button>
+  </div>
+
+  <!-- ===== Expense sheet ===== -->
+  <div class="scrim" id="scrim-exp" onclick="closeExpSheet()"></div>
+  <div class="sheet" id="sheet-exp">
+    <div class="grabber"></div>
+    <h3 id="exp-sheet-title">Add expense</h3>
+    <div class="sub" id="exp-sheet-sub">—</div>
+    <div class="amount-field">
+      <span class="cur" id="e-cur">$</span><input id="e-amount" type="text" inputmode="decimal" placeholder="0.00" />
+    </div>
+    <div class="label">Category</div>
+    <div class="cats" id="e-cats"></div>
+    <div class="label">Details</div>
+    <input class="input field" id="e-desc" placeholder="Description (e.g. Client dinner)" />
+    <div class="field"><input class="input" id="e-date" type="date" /></div>
+
+    <label class="upload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <b>Add receipt photo</b>
+      <span>Take a photo or choose from library</span>
+      <input type="file" id="e-receipt" accept="image/*" capture="environment" onchange="onReceipt(event)" />
+    </label>
+    <div class="upload-preview" id="e-preview"><button class="rm" onclick="clearReceipt()">✕</button><img id="e-preview-img" alt="receipt" /></div>
+
+    <button class="save" onclick="saveExpense()">Save expense</button>
+    <button class="delete-link hidden" id="e-delete" onclick="deleteExpense()">Delete this expense</button>
+  </div>
+
+<script>
+/* ---------- Data ---------- */
+const KEY='tet_trips_v1';
+const CATS=[
+  {key:'dining',   label:'Dining',   emoji:'🍽️', color:'#E3BBB9'},
+  {key:'transport',label:'Transport',emoji:'🚕', color:'#CDD9E5'},
+  {key:'lodging',  label:'Lodging',  emoji:'🏨', color:'#DFC5D2'},
+  {key:'travel',   label:'Travel',   emoji:'✈️', color:'#B47471'},
+  {key:'shopping', label:'Shopping', emoji:'🛍️', color:'#DFC5D2'},
+  {key:'other',    label:'Other',    emoji:'🏷️', color:'#CDD9E5'},
+];
+let trips=load();
+let currentId=null;        // open trip
+let editingTripId=null;    // trip being edited in sheet
+let editingExpId=null;     // expense being edited
+let pickedCat='dining';
+let pickedReceipt=null;
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(trips))}catch(e){/* storage blocked; keep in memory */}}
+function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36)}
+function cur(t){return t? t.currency : '$'}
+function fmt(t,n){const s=cur(t);const neg=n<0?'-':'';n=Math.abs(n);
+  return neg+s+n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2})}
+function spentOf(t){return t.expenses.reduce((a,e)=>a+(+e.amount||0),0)}
+function catOf(k){return CATS.find(c=>c.key===k)||CATS[5]}
+function tint(hex){return hex+'59'} /* ~35% alpha for soft circle */
+
+/* ---------- Date helpers ---------- */
+function fmtDate(d){if(!d)return'';const x=new Date(d+'T00:00:00');
+  return x.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+function fmtDateShort(d){if(!d)return'';const x=new Date(d+'T00:00:00');
+  return x.toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+function tripDates(t){
+  if(t.start&&t.end){const a=new Date(t.start),b=new Date(t.end);
+    const days=Math.round((b-a)/86400000)+1;
+    return fmtDate(t.start)+' – '+fmtDate(t.end)+' · '+days+' day'+(days>1?'s':'');}
+  if(t.start)return 'From '+fmtDate(t.start);
+  return 'No dates set';}
+
+/* ---------- Navigation ---------- */
+function switchScreen(fromId,toId,dir){
+  const from=document.getElementById(fromId),to=document.getElementById(toId);
+  if(from!==to)from.classList.add('hidden');
+  to.classList.remove('hidden','anim-in-right','anim-in-left');
+  void to.offsetWidth; /* reflow so the animation restarts */
+  to.classList.add(dir==='back'?'anim-in-left':'anim-in-right');
+  window.scrollTo(0,0);
+}
+function showTrips(){currentId=null;
+  document.getElementById('fab-label').textContent='New trip';
+  renderTrips();switchScreen('screen-trip','screen-trips','back');}
+function openTrip(id){currentId=id;
+  document.getElementById('fab-label').textContent='Add expense';
+  renderTrip();switchScreen('screen-trips','screen-trip','forward');}
+function fabAction(){currentId? openExpSheet() : openTripSheet();}
+
+/* ---------- Render: trips list ---------- */
+function renderTrips(){
+  const empty=document.getElementById('trips-empty');
+  const list=document.getElementById('trip-list');
+  if(!trips.length){empty.classList.remove('hidden');list.innerHTML='';return;}
+  empty.classList.add('hidden');
+  const accents=['var(--rose-gold)','var(--rose-pink)','var(--light-grey)','var(--adore)'];
+  list.innerHTML=trips.map((t,i)=>{
+    const sp=spentOf(t),bud=+t.budget||0,pct=bud?Math.min(100,Math.round(sp/bud*100)):0;
+    return `<div class="trip-card rise" style="animation-delay:${Math.min(i*55,330)}ms" onclick="openTrip('${t.id}')">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:6px;background:${accents[i%4]}"></div>
+      <div class="name">${esc(t.name)}</div>
+      <div class="dates">${tripDates(t)}</div>
+      <div class="nums"><div><span class="spent">${fmt(t,sp)}</span> <span class="of">/ ${fmt(t,bud)}</span></div>
+        <div class="pct">${pct}%</div></div>
+      <div class="pbar"><span style="width:${pct}%"></span></div>
+    </div>`;}).join('');
+}
+
+/* ---------- Render: trip detail ---------- */
+function renderTrip(){
+  const t=trips.find(x=>x.id===currentId);if(!t)return showTrips();
+  const sp=spentOf(t),bud=+t.budget||0,left=bud-sp,pct=bud?Math.round(sp/bud*100):0,over=left<0;
+  document.getElementById('d-name').textContent=t.name;
+  document.getElementById('d-dates').textContent=tripDates(t);
+  const rem=document.getElementById('d-remaining');
+  rem.innerHTML=fmt(t,left);rem.classList.toggle('over',over);
+  document.getElementById('d-of').textContent='of '+fmt(t,bud)+' budget · '+pct+'% used';
+  const pb=document.getElementById('d-progress');pb.style.width=Math.min(100,pct)+'%';pb.classList.toggle('over',over);
+  document.getElementById('d-budget').textContent=fmt(t,bud);
+  document.getElementById('d-spent').textContent=fmt(t,sp);
+  const dl=document.getElementById('d-left');dl.textContent=fmt(t,left);
+  dl.className='v '+(over?'over':'accent');
+  document.getElementById('d-count').textContent=t.expenses.length+' item'+(t.expenses.length!==1?'s':'');
+
+  const empty=document.getElementById('exp-empty'),list=document.getElementById('exp-list');
+  if(!t.expenses.length){empty.classList.remove('hidden');list.innerHTML='';return;}
+  empty.classList.add('hidden');
+
+  // group by date desc
+  const sorted=[...t.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||'')|| (b._c||0)-(a._c||0));
+  let html='',lastDay=null,gi=0;
+  for(const e of sorted){
+    const day=e.date||'';
+    if(day!==lastDay){lastDay=day;html+=`<div class="day-label">${day?fmtDate(day):'No date'}</div><div class="list">`;}
+    const c=catOf(e.category);
+    const dly=Math.min(gi*45,300);gi++;
+    const thumb=e.receipt?`<img class="thumb" src="${e.receipt}" alt="">`:'';
+    const rdot=e.receipt?`<span class="receipt-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Receipt</span>`:'';
+    html+=`<div class="item rise" style="animation-delay:${dly}ms" onclick="editExpense('${e.id}')">
+      <div class="emoji" style="background:${tint(c.color)}">${c.emoji}</div>
+      <div class="meta"><div class="t">${esc(e.desc)||c.label}</div>
+        <div class="s">${c.label} ${rdot}</div></div>
+      ${thumb}<div class="amt">${fmt(t,+e.amount||0)}</div></div>`;
+    // close .list at end of group handled by next group / end
+    html+='';
+    if(sorted[sorted.length-1]===e || (sorted[sorted.indexOf(e)+1]&&(sorted[sorted.indexOf(e)+1].date||'')!==day)){html+='</div>';}
+  }
+  list.innerHTML=html;
+}
+
+/* ---------- Trip sheet ---------- */
+function openTripSheet(){editingTripId=null;
+  document.getElementById('trip-sheet-title').textContent='New trip';
+  document.getElementById('t-name').value='';document.getElementById('t-budget').value='';
+  document.getElementById('t-start').value='';document.getElementById('t-end').value='';
+  document.getElementById('t-currency').value='$';
+  document.getElementById('t-delete').classList.add('hidden');
+  openSheet('trip');}
+function editCurrentTrip(){const t=trips.find(x=>x.id===currentId);if(!t)return;editingTripId=t.id;
+  document.getElementById('trip-sheet-title').textContent='Edit trip';
+  document.getElementById('t-name').value=t.name;document.getElementById('t-budget').value=t.budget;
+  document.getElementById('t-start').value=t.start||'';document.getElementById('t-end').value=t.end||'';
+  document.getElementById('t-currency').value=t.currency||'$';
+  document.getElementById('t-delete').classList.remove('hidden');
+  openSheet('trip');}
+function saveTrip(){
+  const name=document.getElementById('t-name').value.trim();
+  const budget=parseFloat(String(document.getElementById('t-budget').value).replace(/,/g,''))||0;
+  if(!name){alert('Please enter a trip name.');return;}
+  const data={name,budget,currency:document.getElementById('t-currency').value,
+    start:document.getElementById('t-start').value,end:document.getElementById('t-end').value};
+  if(editingTripId){Object.assign(trips.find(x=>x.id===editingTripId),data);}
+  else{const t={id:uid(),...data,expenses:[]};trips.unshift(t);currentId=t.id;}
+  save();closeTripSheet();
+  if(currentId){openTrip(currentId);}else{renderTrips();}
+}
+function deleteTrip(){if(!confirm('Delete this trip and all its expenses?'))return;
+  trips=trips.filter(x=>x.id!==editingTripId);save();closeTripSheet();showTrips();}
+
+/* ---------- Expense sheet ---------- */
+function buildCats(){document.getElementById('e-cats').innerHTML=CATS.map(c=>
+  `<div class="cat${c.key===pickedCat?' active':''}" data-k="${c.key}" onclick="pickCat('${c.key}')">${c.emoji} ${c.label}</div>`).join('');}
+function pickCat(k){pickedCat=k;document.querySelectorAll('#e-cats .cat').forEach(el=>el.classList.toggle('active',el.dataset.k===k));}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+function openExpSheet(){editingExpId=null;pickedCat='dining';pickedReceipt=null;
+  const t=trips.find(x=>x.id===currentId);
+  document.getElementById('exp-sheet-title').textContent='Add expense';
+  document.getElementById('exp-sheet-sub').textContent=t?t.name:'';
+  document.getElementById('e-cur').textContent=cur(t);
+  document.getElementById('e-amount').value='';document.getElementById('e-desc').value='';
+  document.getElementById('e-date').value=todayStr();
+  document.getElementById('e-delete').classList.add('hidden');
+  buildCats();clearReceipt();openSheet('exp');
+  setTimeout(()=>document.getElementById('e-amount').focus(),300);}
+function editExpense(id){const t=trips.find(x=>x.id===currentId);const e=t.expenses.find(x=>x.id===id);if(!e)return;
+  editingExpId=id;pickedCat=e.category;pickedReceipt=e.receipt||null;
+  document.getElementById('exp-sheet-title').textContent='Edit expense';
+  document.getElementById('exp-sheet-sub').textContent=t.name;
+  document.getElementById('e-cur').textContent=cur(t);
+  document.getElementById('e-amount').value=e.amount;document.getElementById('e-desc').value=e.desc||'';
+  document.getElementById('e-date').value=e.date||todayStr();
+  document.getElementById('e-delete').classList.remove('hidden');
+  buildCats();renderReceiptPreview();openSheet('exp');}
+function saveExpense(){
+  const t=trips.find(x=>x.id===currentId);if(!t)return;
+  const amount=parseFloat(String(document.getElementById('e-amount').value).replace(/,/g,''))||0;
+  if(amount<=0){alert('Please enter an amount.');return;}
+  const data={amount,category:pickedCat,desc:document.getElementById('e-desc').value.trim(),
+    date:document.getElementById('e-date').value,receipt:pickedReceipt};
+  if(editingExpId){Object.assign(t.expenses.find(x=>x.id===editingExpId),data);}
+  else{t.expenses.push({id:uid(),_c:Date.now(),...data});}
+  save();closeExpSheet();renderTrip();}
+function deleteExpense(){const t=trips.find(x=>x.id===currentId);
+  t.expenses=t.expenses.filter(x=>x.id!==editingExpId);save();closeExpSheet();renderTrip();}
+
+/* ---------- Receipt ---------- */
+function onReceipt(ev){const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{pickedReceipt=r.result;renderReceiptPreview();};r.readAsDataURL(f);}
+function renderReceiptPreview(){const box=document.getElementById('e-preview');
+  if(pickedReceipt){document.getElementById('e-preview-img').src=pickedReceipt;box.style.display='block';}
+  else{box.style.display='none';}}
+function clearReceipt(){pickedReceipt=null;document.getElementById('e-receipt').value='';renderReceiptPreview();}
+
+/* ---------- Sheet open/close ---------- */
+function openSheet(n){document.getElementById('scrim-'+n).classList.add('open');document.getElementById('sheet-'+n).classList.add('open');}
+function closeTripSheet(){document.getElementById('scrim-trip').classList.remove('open');document.getElementById('sheet-trip').classList.remove('open');}
+function closeExpSheet(){document.getElementById('scrim-exp').classList.remove('open');document.getElementById('sheet-exp').classList.remove('open');}
+
+function esc(s){return(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ---------- init ---------- */
+renderTrips();
+</script>
+</body>
+</html>
